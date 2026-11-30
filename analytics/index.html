@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="./dashboard.css">
   <script defer src="./dashboard.js"></script>
   <script type="module" src="./regional-dashboard.mjs"></script>
+  <link rel="stylesheet" href="./traffic-details.css">
+  <script type="module" src="./traffic-details.mjs"></script>
 </head>
 <body>
   <header class="masthead"><div class="frame masthead-inner">
@@ -75,16 +77,19 @@
       </div>
     </div>
 
+    <div id="traffic-details"></div>
     <section class="panel area-panel" aria-labelledby="search-areas-heading">
       <h2 id="search-areas-heading">検索語に含まれたエリア</h2>
       <p class="definition">TotoyaがGoogle検索に表示された地名入りの検索語を集計します。検索者の所在地は国単位です。</p>
       <details id="google-setup"><summary>Google Search Console に接続</summary>
-        <p class="definition">所有者が設定した Google OAuth ウェブクライアントIDと、プロパティを閲覧できるアカウントを使用します。集計日は米国太平洋時間です。</p>
-        <div class="area-filters"><label>Google OAuth クライアントID<input id="g-client" placeholder="…apps.googleusercontent.com"></label>
-        <label>プロパティ<select id="g-property"><option>sc-domain:totoyahawaii.com</option><option>https://www.totoyahawaii.com/</option><option>https://totoyahawaii.com/</option></select></label>
+        <p class="definition">Search Console の閲覧権限がある Google アカウントで認証してください。集計日は米国太平洋時間です。</p>
+        <details id="g-client-settings"><summary>Google OAuth 接続設定</summary><label>公開ウェブクライアントID<input id="g-client" placeholder="…apps.googleusercontent.com"></label></details>
+        <div class="area-filters">
+        <label>プロパティ<select id="g-property"><option>https://www.totoyahawaii.com/</option><option>sc-domain:totoyahawaii.com</option><option>https://totoyahawaii.com/</option></select></label>
         <label>開始日<input type="date" id="g-start"></label><label>終了日<input type="date" id="g-end"></label>
         <button type="button" id="google-load" disabled>Googleで認証して取得</button></div>
       </details>
+      <p><a href="https://search.google.com/search-console/performance/search-analytics?resource_id=https%3A%2F%2Fwww.totoyahawaii.com%2F" target="_blank" rel="noopener noreferrer">Search Console で検索パフォーマンスを開く</a></p>
       <div class="area-filters"><label>Search Console のクエリCSVを開く<input type="file" id="g-csv" accept=".csv,.tsv,text/csv"></label></div>
       <p id="g-status" role="status" class="definition">未読込。CSVはこのブラウザ内で集計します。</p>
       <div id="query-controls" hidden><div class="area-filters"><label>地名・検索語・ページを絞り込み<input id="g-filter" type="search"></label>
