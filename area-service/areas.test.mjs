@@ -63,22 +63,36 @@ test('collector retry, opt-in-only data, public suppression, HST reporting and l
 });
 test('locator opt-in stays off by default; only the coarse code leaves after opt-in',async()=>{
   const {install}=await import('../analytics/visit-area.mjs');
+  const sessionId=crypto.randomUUID();
   const saved={window:globalThis.window,document:globalThis.document,fetch:globalThis.fetch};
-  let mounted,enabled=true,posts=[];
+  let mounted,enabled=true,posts=[],tokens=0;
   const handlers={};globalThis.window={addEventListener:(key,fn)=>handlers[key]=fn};
   globalThis.document={documentElement:{lang:'ja'},createElement:()=>({style:{},children:[],addEventListener(){},append(...els){this.children.push(...els);}})};
   const button={parentElement:{after:label=>mounted=label}};
   try{globalThis.fetch=async url=>new Response('unavailable',{status:503});
-    await install({button,pageviewId:'test',allowed:()=>enabled});assert.equal(mounted,undefined);
-    globalThis.fetch=async (url,init)=>{if(url.endsWith('/ready'))return Response.json({version:1});
+    await install({button,sessionId,allowed:()=>enabled});assert.equal(mounted,undefined);
+    globalThis.fetch=async (url,init)=>{if(url.endsWith('/ready'))return Response.json({version:1,token:'token-'+(++tokens)});
       if(url.endsWith('.geojson'))return Response.json({features});
+      assert.ok(url.endsWith('/functions/v1/totoya-area/visit'));
+      assert.equal(init.credentials,'omit');assert.equal(init.referrerPolicy,'no-referrer');
+      if(init.headers.Authorization==='Bearer token-1')return new Response(null,{status:401});
+      assert.equal(init.headers.Authorization,'Bearer token-2');
       posts.push(JSON.parse(init.body));return new Response(null,{status:204});};
-    await install({button,pageviewId:'test',allowed:()=>enabled});
+    await install({button,sessionId,allowed:()=>enabled});
     const point={latitude:21.281,longitude:-157.806,accuracy:10};
     await window.totoyaVisitArea(point);assert.equal(posts.length,0);
     mounted.children[0].checked=true;assert.equal(window.totoyaAreaAccuracyWanted(),true);
     await window.totoyaVisitArea(point);await window.totoyaVisitArea(point);
-    assert.deepEqual(posts,[{pageviewId:'test',status:'district',board:4,district:3}]);
+    assert.equal(tokens,2);assert.deepEqual(posts,[{sessionId,status:'district',board:4,district:3}]);
     enabled=false;handlers['totoya:analytics-preference']();assert.equal(window.totoyaAreaAccuracyWanted(),false);
   }finally{Object.assign(globalThis,saved);}
+});
+
+test('public opt-in coverage preserves privacy when groups are withheld',async()=>{
+  const {describeAreaReport}=await import('../analytics/region-service.mjs');
+  assert.match(describeAreaReport({measured:0,counts:[]}),/0件/);
+  assert.match(describeAreaReport({measured:null,counts:[]}),/5件未満/);
+  const visible=describeAreaReport({measured:12,counts:[{status:'district',n:7}]});
+  assert.match(visible,/12 セッション/);assert.match(visible,/地区を判定 7件/);
+  assert.doesNotMatch(visible,/地区計測なし|境界付近|対象地区外|0件/);
 });

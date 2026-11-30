@@ -83,7 +83,7 @@
     };
     let session = readJSON(SESSION_KEY);
     if (!session || !isUUID(session.id) || !Number.isFinite(session.touched) || wallNow - session.touched >= SESSION_IDLE || session.touched > wallNow + 60000) {
-      session = {id: uuid(), touched: wallNow, source};
+      session = {id: uuid(), touched: wallNow, source, traffic: 'pending', started: wallNow};
     } else {
       // Keep the session's acquisition source on internal navigation and reload.
       if (session.source) {
@@ -97,6 +97,21 @@
       session.touched = wallNow;
     }
     storage.setItem(SESSION_KEY, JSON.stringify(session));
+    // Register first-touch details once per new session. Older in-flight sessions stay in the legacy collector.
+    if (session.traffic === 'pending') {
+      const activeForTraffic = () => {
+        const active = readJSON(SESSION_KEY);
+        return !optedOut() && active?.id === session.id && active.traffic === 'pending' &&
+          Date.now() - active.touched < SESSION_IDLE;
+      };
+      import('/analytics/traffic-collection.mjs').then(module => module.registerTraffic(session, activeForTraffic, () => {
+        const active = readJSON(SESSION_KEY);
+        if (active?.id === session.id) {
+          active.traffic = session.traffic = 'sent';
+          storage.setItem(SESSION_KEY, JSON.stringify(active));
+        }
+      })).catch(() => { /* A later page can retry. */ });
+    }
     let lastSessionWrite = wallNow;
     function touchSession() {
       const now = Date.now();
@@ -131,7 +146,15 @@
     const locatorButton = document.querySelector('[data-current-location]');
     if (locatorButton) {
       const installAreas = () => import('/analytics/visit-area.mjs')
-        .then(module => module.install({button: locatorButton, pageviewId, allowed: () => !stopped && !optedOut()}))
+        .then(module => module.install({
+          button: locatorButton,
+          sessionId: session.id,
+          allowed: () => {
+            if (stopped || optedOut()) return false;
+            const active = readJSON(SESSION_KEY);
+            return active?.id === session.id && Date.now() - active.touched < SESSION_IDLE;
+          }
+        }))
         .catch(() => {});
       if ('IntersectionObserver' in window) {
         const observer = new IntersectionObserver(entries => {

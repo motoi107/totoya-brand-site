@@ -384,5 +384,5 @@
   "About": "About",
   "Information": "Information",
   "Access": "Access",
-  "You can separately opt in to share an approximate neighborhood when using the nearest-shop finder. Your browser checks Honolulu neighborhood boundaries locally. TOTOYA receives a district code or an inconclusive result, never your coordinates. The public area report groups visits and displays breakdowns only for groups of at least five sessions.": "尋找最近門市時，你可以自願參加到訪地區統計。瀏覽器會在裝置上核對檀香山的地區邊界。TOTOYA只會收到地區代碼或判定結果，不會收到座標。公開明細僅顯示至少五次工作階段的彙總。"
+  "You can separately opt in to share an approximate neighborhood when using the nearest-shop finder. Your browser checks Honolulu neighborhood boundaries locally. TOTOYA receives a district code or an inconclusive result, never your coordinates. The public area report groups visits and displays breakdowns only for groups of at least five sessions. The area service receives a random session ID to count each visit once. It hashes the ID before saving it and keeps area totals for 90 days.": "尋找最近門市時，你可以自願參加到訪地區統計。瀏覽器會在裝置上核對檀香山的地區邊界。TOTOYA只會收到地區代碼或判定結果，不會收到座標。公開明細僅顯示至少五次工作階段的彙總。為避免重複計數，地區統計服務會接收隨機工作階段識別碼，並在儲存前進行雜湊處理。地區統計資料保留90天。"
 }

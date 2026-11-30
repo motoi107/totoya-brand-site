@@ -1,0 +1,3 @@
+[functions.totoya-area]
+verify_jwt = false
+entrypoint = "./index.ts"

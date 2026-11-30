@@ -1,3 +1,5 @@
+import {areaService,describeAreaReport} from './region-service.mjs';
+import {googleClientId} from './google-config.mjs';
 import {subdistricts} from './subdistricts.mjs';
 import {boards,queryArea} from './areas.mjs';
 import {readQueries,groupQueries,fetchQueries} from './search-area.mjs';
@@ -55,7 +57,9 @@ $('g-csv').addEventListener('change',async()=>{
 const pt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'});
 const ago=d=>pt.format(new Date(Date.now()-d*86400000));
 $('g-start').value=ago(30);$('g-end').value=ago(3);
-try{$('g-client').value=localStorage.getItem('totoya.gsc.publicClientId')||'';}catch{}
+$('g-client').value=googleClientId;
+try{$('g-client').value=localStorage.getItem('totoya.gsc.publicClientId') || googleClientId;}catch{}
+$('g-client-settings').open=!$('g-client').value;
 let sdk;
 $('google-setup').addEventListener('toggle',()=>{
   if(!$('google-setup').open||sdk)return;
@@ -68,7 +72,10 @@ $('google-load').addEventListener('click',()=>{
   const client=$('g-client').value.trim(),property=$('g-property').value,from=$('g-start').value,to=$('g-end').value;
   if(!/^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(client)||!from||!to||from>to){$('g-status').textContent='クライアントIDと取得期間を確認してください。';return;}
   const id=++request;controller?.abort();controller=new AbortController();const signal=controller.signal;clearSearch();
-  try{localStorage.setItem('totoya.gsc.publicClientId',client);}catch{}
+  try{
+    if(client===googleClientId)localStorage.removeItem('totoya.gsc.publicClientId');
+    else localStorage.setItem('totoya.gsc.publicClientId',client);
+  }catch{}
   $('g-status').textContent='Google認証を待っています…';
   const failure=()=>{if(id===request)$('g-status').textContent='Google認証が完了しませんでした。CSVでも集計できます。';};
   try{window.google.accounts.oauth2.initTokenClient({client_id:client,scope:'https://www.googleapis.com/auth/webmasters.readonly',error_callback:failure,
@@ -86,10 +93,13 @@ async function visitReport(){
   const id=++generation,period=document.querySelector('[data-period][aria-pressed="true"]')?.dataset.period||'7';
   $('a-status').textContent='取得中…';$('a-list').replaceChildren();
   try{
-    const resp=await fetch('https://totoya-production-analytics.m-kubota1984.chatgpt.site/api/areas/report?period='+period,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
-    if(!resp.ok)throw Error();const d=await resp.json();if(d.version!==1||!Array.isArray(d.boards))throw Error();
-    if(id!==generation)return;const counts=Object.fromEntries(d.counts.map(r=>[r.status,r.n]));
-    $('a-status').textContent='地区判定 '+(counts.district||0)+' 件 ／ 境界・精度不足 '+(counts.uncertain||0)+' 件 ／ 対象地区外 '+(counts.outside||0)+' 件。期間中に閲覧した '+nf.format(d.coverage.total)+' セッションのうち、地区計測なし '+nf.format(d.coverage.total-d.coverage.measured)+' 件。公開内訳は各区分5件以上。';
+    const resp=await fetch(areaService+'/report?period='+encodeURIComponent(period),{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
+    if(!resp.ok)throw Error();
+    const d=await resp.json();
+    if(d.version!==1 || ![d.boards,d.subdistricts,d.hours,d.counts].every(Array.isArray) ||
+       !(d.measured===null || (Number.isSafeInteger(d.measured)&&d.measured>=0)))throw Error();
+    if(id!==generation)return;
+    $('a-status').textContent=describeAreaReport(d);
     for(const b of d.boards){const e=node('details');e.append(node('summary',(boards[b.board]||b.board)+'　'+b.n+' セッション'));
       const sub=d.subdistricts.filter(r=>r.board===b.board),hrs=d.hours.filter(r=>r.board===b.board);
       if(sub.length)e.append(table(['地区番号','セッション'],sub.map(r=>[(subdistricts[b.board+'-'+r.district]||'地区')+' ('+b.board+'-'+r.district+')',r.n])));
