@@ -3,12 +3,15 @@ from html import escape
 import re
 from urllib.parse import urlencode
 
+from site_assets import asset_url
+
 MENU = [
     ('Signature Negitoro Bowls', 'Our specialty', [
         ('Ume', 'Negitoro + tobiko.', '$21.90'),
         ('Take', 'Negitoro + salmon roe.', '$28.90'),
         ('Matsu', 'Negitoro + salmon roe and sea urchin.', '$37.90'),
         ('Tokujo', 'Negitoro + salmon roe, snow crab and sea urchin.', '$41.90'),
+        ('Ikura Shower', '90 g of salmon roe. Available only with Take, Matsu or Tokujo.', '+$13.80'),
     ]),
     ('Sashimi & Seafood Bowls', 'More TOTOYA favorites', [
         ('Nagomi', 'Negitoro, salmon (2 pieces), shrimp, scallops and tobiko.', '$25.90'),
@@ -24,10 +27,19 @@ MENU = [
         ('Today’s Miso Soup', 'Ask about today’s selection.', '+$2.90'),
         ('Crab Miso Soup', '', '+$4.90'),
         ('Half Size Udon Noodles', 'Regular price $6.50.', '+$4.90'),
+        ('House-made Dashi', 'Served very hot. Extra rice (80 g) is free on request.', '$3.50'),
     ]),
     ('Toppings', 'Make it your own', [
+        ('Negitoro', '50 g.', '+$4.90'),
+        ('Tuna Sashimi', '2 slices.', '+$6.90'),
+        ('Salmon Sashimi', '2 slices.', '+$3.90'),
         ('Salmon Roe', '30 g.', '+$9.90'), ('Sea Urchin', '15 g.', '+$11.50'),
-        ('Snow Crab', '15 g.', '+$8.90'), ('Nori', '4 pieces.', '+$1.50'),
+        ('Snow Crab', '15 g.', '+$8.90'),
+        ('Scallop Sashimi', '3 slices.', '+$4.90'),
+        ('Red Shrimp Sashimi', '1 piece.', '+$3.00'),
+        ('Tobiko', '15 g.', '+$2.50'),
+        ('Ocean Salad', '15 g.', '+$1.50'),
+        ('Nori', '4 pieces.', '+$1.50'),
         ('Egg Yolk Soy Sauce', '', '+$1.50'),
     ]),
     ('Salad & Drinks', 'On the side', [
@@ -83,7 +95,7 @@ def menu_section():
     return f'''<section id="menu" class="kv-section kv-menu" aria-labelledby="menu-title"><div class="kv-wrap">
       <header class="kv-heading"><p class="kv-kicker">TOTOYA’s selection</p><h2 id="menu-title">Menu</h2>
       <p>One TOTOYA menu, at all three locations.</p>
-      <a class="kv-link" href="/assets/totoya-all-locations-menu.pdf" target="_blank" rel="noopener">View full menu (PDF)</a></header>
+      <a class="kv-link" href="{asset_url('assets/totoya-all-locations-menu.pdf')}" target="_blank" rel="noopener">View full menu (PDF)</a></header>
       <div class="kv-menu-list">{''.join(groups)}</div>
       <p class="kv-fine">Consuming raw or undercooked meats, poultry, seafood, shellfish or eggs may increase your risk of foodborne illness, especially if you have certain medical conditions.</p>
     </div></section>'''

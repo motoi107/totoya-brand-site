@@ -81,6 +81,16 @@
 .home-film, .hero-film-toggle { display: none; }
 
 @media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) {
+  /* Keep the fixed close control clear of the menu's price column. */
+  .mobile-menu-dialog[open] {
+    top: 64px;
+    height: calc(100dvh - 64px);
+    padding-top: 16px;
+  }
+  .mobile-menu-dialog::backdrop { background: #fff; }
+  .mobile-menu-dialog[data-tone="dark"]::backdrop { background: #111; }
+  .mobile-menu-dialog .mobile-menu-close { top: 10px; }
+  .mobile-menu-dialog .kv-heading .kv-link:hover { color: inherit; }
   .home-hero {
     --hero-gutter: clamp(1.25rem, 5vw, 2rem);
     min-height: 0;
